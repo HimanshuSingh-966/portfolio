@@ -18,9 +18,18 @@
   "available": true,
   "bio": "Full Stack Engineer with 4+ years of experience building scalable web and AI powered systems using MERN, Next.js, and Python. Specialized in microservices, high performance APIs, and production ready architectures with a strong focus on scalability, performance, and clean system design. Experienced across the full stack from frontend architecture to backend systems, Redis caching, async processing, and AI platforms powered by FastAPI and LangChain.",
   "stats": [
-    { "value": "4+",  "label": "Years Experience" },
-    { "value": "20+", "label": "Projects Completed" },
-    { "value": "3",   "label": "Companies" }
+    {
+      "value": "4+",
+      "label": "Years Experience"
+    },
+    {
+      "value": "20+",
+      "label": "Projects Completed"
+    },
+    {
+      "value": "3",
+      "label": "Companies"
+    }
   ],
   "skills": [
     "Full Stack Engineer",
@@ -78,7 +87,16 @@
         "Designed RESTful APIs with Node.js; integrated Stripe payments, Shopify Storefront API, automated billing and onboarding workflows."
       ],
       "desc": "Led Catalog Sync pipeline processing 100k+ SKUs, cutting manual effort 80%. Microfrontend architecture across 5+ teams. Core Web Vitals optimized via SSR, ISR, Redis. Stripe + Shopify API integrations.",
-      "tech": ["Next.js", "React.js", "Node.js", "Redis", "MongoDB", "AWS", "Docker", "Stripe"]
+      "tech": [
+        "Next.js",
+        "React.js",
+        "Node.js",
+        "Redis",
+        "MongoDB",
+        "AWS",
+        "Docker",
+        "Stripe"
+      ]
     },
     {
       "id": 3,
@@ -96,45 +114,59 @@
         "Enforced platform security via JWT, RBAC, sandboxed execution environments, and real-time activity monitoring."
       ],
       "desc": "AI-powered creator platform with LLM agents boosting engagement 40%. Interview assessment platform with sandboxed multi-language code execution. BullMQ + Redis cutting latency 60%. JWT, RBAC, real-time monitoring.",
-      "tech": ["React.js", "Node.js", "FastAPI", "Redis", "BullMQ", "MongoDB", "Python"]
+      "tech": [
+        "React.js",
+        "Node.js",
+        "FastAPI",
+        "Redis",
+        "BullMQ",
+        "MongoDB",
+        "Python"
+      ]
     },
     {
-  "id": 4,
-  "role": "Software Developer L3",
-  "company": "Forrester Research",
-  "companyShort": "FORRESTER",
-  "type": "Full-time",
-  "location": "India",
-  "period": "May 2026",
-  "periodEnd": "Present",
-  "bullets": [
-    "Developed AI-driven enterprise workflows using Python and React.js.",
-    "Enhanced data pipelines and automation scripts to support research operations.",
-    "Collaborated on building scalable backend services for analytics and content delivery."
-  ],
-  "desc": "Software Developer Level 3 working on AI-based applications using Python and React.js.",
-  "tech": [
-    "Python",
-    "React.js",
-    "AI",
-    "Docker",
-    "AWS",
-    "MongoDB",
-    "Node.js"
-  ]
-}
+      "id": 4,
+      "role": "Software Developer L3",
+      "company": "Forrester Research",
+      "companyShort": "FORRESTER",
+      "type": "Full-time",
+      "location": "India",
+      "period": "May 2026",
+      "periodEnd": "Present",
+      "bullets": [
+        "Developed AI-driven enterprise workflows using Python and React.js.",
+        "Enhanced data pipelines and automation scripts to support research operations.",
+        "Collaborated on building scalable backend services for analytics and content delivery."
+      ],
+      "desc": "Software Developer Level 3 working on AI-based applications using Python and React.js.",
+      "tech": [
+        "Python",
+        "React.js",
+        "AI",
+        "Docker",
+        "AWS",
+        "MongoDB",
+        "Node.js"
+      ]
+    }
   ],
   "projects": [
     {
-  "id": 1,
-  "title": "Taj Mahal Motion Experience",
-  "subtitle": "Cinematic 3D Web Experience",
-  "type": "Creative Web Experience",
-  "link": "http://vaibhav-create.vercel.app/projects/tajmahal",
-  "image": "/assets/project-tajmahal.png",
-  "tech": ["Next.js", "Three.js", "GSAP", "React Three Fiber", "JavaScript"],
-  "desc": "A cinematic web experience inspired by the Taj Mahal, featuring smooth image-sequence animations, immersive scrolling interactions, and visually rich storytelling. Developed using Next.js, Three.js, and GSAP with a strong focus on performance and user engagement."
-},
+      "id": 1,
+      "title": "Taj Mahal Motion Experience",
+      "subtitle": "Cinematic 3D Web Experience",
+      "type": "Creative Web Experience",
+      "link": "http://vaibhav-create.vercel.app/projects/tajmahal",
+      "image": "/assets/project-tajmahal.png",
+      "tech": [
+        "Next.js",
+        "Three.js",
+        "GSAP",
+        "React Three Fiber",
+        "JavaScript"
+      ],
+      "desc": "A cinematic web experience inspired by the Taj Mahal, featuring smooth image-sequence animations, immersive scrolling interactions, and visually rich storytelling. Developed using Next.js, Three.js, and GSAP with a strong focus on performance and user engagement."
+    },
     {
       "id": 2,
       "title": "ArtGenio",
@@ -142,7 +174,14 @@
       "type": "SaaS",
       "link": "https://artgenio.com/",
       "image": "/assets/project-artgenio.png",
-      "tech": ["Next.js", "MongoDB", "NextAuth", "Google Gemini API", "Razorpay", "PayPal"],
+      "tech": [
+        "Next.js",
+        "MongoDB",
+        "NextAuth",
+        "Google Gemini API",
+        "Razorpay",
+        "PayPal"
+      ],
       "desc": "Full-scale AI-powered marketplace for influencers and businesses. Features a subscription-based Creator Hub with 6 AI tools,Payment integration support for both international and domestic payments, scalable backend with MongoDB, and a complete admin dashboard for managing users, prompts, and analytics."
     },
     {
@@ -152,8 +191,31 @@
       "type": "Platform",
       "link": "https://easyfolio.wuwb.in",
       "image": "/assets/project-easyfolio.png",
-      "tech": ["Next.js", "TypeScript", "Drizzle ORM", "Turso (libSQL)", "NextAuth", "Cloudinary"],
+      "tech": [
+        "Next.js",
+        "TypeScript",
+        "Drizzle ORM",
+        "Turso (libSQL)",
+        "NextAuth",
+        "Cloudinary"
+      ],
       "desc": "Full-stack multi-user portfolio platform enabling dynamic, database-driven portfolios with multiple themes. Role-based admin system, real-time content editing, PDF CV parsing, portfolio completion tracking."
+    },
+    {
+      "id": 4,
+      "title": "Spider-Noir",
+      "subtitle": "Cinematic 3D Web Experience",
+      "type": "Creative Web Experience",
+      "link": "http://vaibhav-create.vercel.app/projects/spider-noir",
+      "image": "/assets/project-spider-noir.png",
+      "tech": [
+        "Next.js",
+        "Three.js",
+        "GSAP",
+        "React Three Fiber",
+        "JavaScript"
+      ],
+      "desc": "A cinematic web experience inspired by the Spider-Noir universe, featuring smooth image-sequence animations, immersive scrolling interactions, and visually rich storytelling. Developed using Next.js, Three.js, and GSAP with a strong focus on performance and user engagement."
     }
   ],
   "publications": [
@@ -191,10 +253,25 @@
     }
   ],
   "socials": [
-    { "label": "GitHub",    "href": "https://github.com/VaibhavKhushalani" },
-    { "label": "LinkedIn",  "href": "https://www.linkedin.com/in/vaibhav-khushalani-760217136" },
-    { "label": "Medium",    "href": "https://medium.com/@vaibhavkhushalani" },
-    { "label": "Instagram", "href": "https://www.instagram.com/vaibhav.create" },
-    { "label": "YouTube",   "href": "https://www.youtube.com/@vaibhav.create" }
+    {
+      "label": "GitHub",
+      "href": "https://github.com/VaibhavKhushalani"
+    },
+    {
+      "label": "LinkedIn",
+      "href": "https://www.linkedin.com/in/vaibhav-khushalani-760217136"
+    },
+    {
+      "label": "Medium",
+      "href": "https://medium.com/@vaibhavkhushalani"
+    },
+    {
+      "label": "Instagram",
+      "href": "https://www.instagram.com/vaibhav.create"
+    },
+    {
+      "label": "YouTube",
+      "href": "https://www.youtube.com/@vaibhav.create"
+    }
   ]
 }
