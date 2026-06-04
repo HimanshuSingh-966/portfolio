@@ -593,6 +593,33 @@
   margin: 0;
 }
 
+.legalRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.legalPipe {
+  font-size: var(--text-small);
+  color: rgba(255, 255, 255, 0.15);
+  user-select: none;
+}
+
+.legalLink {
+  font-size: var(--text-small);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.4);
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
+
+.legalLink:hover {
+  color: var(--accent);
+}
+
 .bottomRight {
   display: flex;
   align-items: center;
