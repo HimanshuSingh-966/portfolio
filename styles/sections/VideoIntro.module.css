@@ -112,12 +112,17 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
   color: rgba(255, 255, 255, 0.75);
+  font-family: inherit;
   font-size: 0.65rem;
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  pointer-events: none;
+  cursor: pointer;
   user-select: none;
 }
 

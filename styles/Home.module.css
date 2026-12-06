@@ -1,0 +1,18 @@
+/* Virtual-scroll container. Scroll position is driven exclusively by goTo()
+   in app/page.js via GSAP — no scroll-snap, no native smooth behaviour. */
+.scroller {
+  height: 100vh;
+  overflow-y: scroll;
+  overscroll-behavior: none;
+}
+
+/* Full-screen cut used for the seamless footer → top loop.
+   Only `opacity` is animated, and only from GSAP. */
+.loopOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}

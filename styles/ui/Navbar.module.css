@@ -18,6 +18,14 @@
   text-transform: uppercase;
 }
 
+/* Gap tightens on narrower desktops so the seven items keep fitting between
+   the clock and the email button. */
+.navList {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 1.6vw, 1.5rem);
+}
+
 .navLink {
   font-size: 0.75rem;
   font-weight: 600;
@@ -25,6 +33,8 @@
   text-transform: uppercase;
   cursor: pointer;
   color: var(--navbar-text);
+  text-decoration: none;
+  white-space: nowrap;
   transition: opacity 0.2s;
 }
 
@@ -91,7 +101,9 @@
   pointer-events: none;
 }
 
-@media (max-width: 767px) {
+/* Collapse to the hamburger below 1024px: the inline nav needs ~1050px to sit
+   between the clock and the email button without colliding. */
+@media (max-width: 1023px) {
   .header { padding: 0.75rem 1rem; }
   .time   { display: none; }
   .navMenu { display: none; }
@@ -108,7 +120,7 @@
   justify-content: center;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .hamburger { display: flex; }
   .emailBtn  { display: none; }
 }
@@ -122,7 +134,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2.2rem;
+  /* `safe` keeps the first item reachable instead of clipping it off the top
+     when the list overflows; older engines drop it and keep plain `center`. */
+  justify-content: safe center;
+  /* Seven items plus the mail row overflow a short landscape viewport, so the
+     gap gives way first and the sheet scrolls as a last resort. */
+  gap: clamp(1.35rem, 4vh, 2.2rem);
+  padding: 4.5rem 1rem 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mobileNavLink {
@@ -133,6 +153,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.2s;
   font-family: var(--font-geist-sans);

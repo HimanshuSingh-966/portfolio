@@ -10,18 +10,16 @@ import ProjectsSection from '@/components/sections/ProjectsSection'
 import WorkExperienceSection from '@/components/sections/WorkExperienceSection'
 import PublicationsFooterSection from '@/components/sections/PublicationsFooterSection'
 import ScreenLoader from '@/components/sections/ScreenLoader'
-import profile from '@/data/profile.json'
 import Cursor from '@/components/ui/Cursor'
-
-// Snap: 0=video 1=hero 2=about 3..4=projects 5=work-exp 6=publications 7=footer (mobile: 6=publications 7=footer)
-const PROJECT_SLIDES = profile.projects.length
-const TOTAL = 7 + PROJECT_SLIDES  // 9
+import { TOTAL_STEPS as TOTAL, SCROLL_TO_STEP_EVENT } from '@/lib/sections'
+import styles from '@/styles/Home.module.css'
 
 export default function Home() {
   const mainRef = useRef(null)
   const idxRef = useRef(0)
   const busyRef = useRef(false)
   const tweenRef = useRef(null)
+  const releaseRef = useRef(null)
   const loopOverlayRef = useRef(null)
   const [showLoader, setShowLoader] = useState(true)
 
@@ -57,10 +55,28 @@ export default function Home() {
             ease: 'power2.out',
             delay: 0.05,
             onComplete: () => {
-              setTimeout(() => { busyRef.current = false }, 300)
+              releaseRef.current = setTimeout(() => { busyRef.current = false }, 300)
             },
           })
         },
+      })
+    }
+
+    // Animate the scroller to a step without the wrap-around fade-cut.
+    // Used by nav links and in-page CTAs, which should always travel forwards
+    // or backwards rather than looping.
+    function tweenTo(idx) {
+      idx = Math.max(0, Math.min(TOTAL - 1, idx))
+      if (idx === idxRef.current || busyRef.current) return
+
+      idxRef.current = idx
+      busyRef.current = true
+      tweenRef.current?.kill()
+      tweenRef.current = gsap.to(el, {
+        scrollTop: idx * window.innerHeight,
+        duration: 1.0,
+        ease: 'power3.inOut',
+        onComplete: () => { releaseRef.current = setTimeout(() => { busyRef.current = false }, 600) },
       })
     }
 
@@ -83,15 +99,7 @@ export default function Home() {
         return
       }
 
-      idxRef.current = idx
-      busyRef.current = true
-      tweenRef.current?.kill()
-      tweenRef.current = gsap.to(el, {
-        scrollTop: idx * window.innerHeight,
-        duration: 1.0,
-        ease: 'power3.inOut',
-        onComplete: () => { setTimeout(() => { busyRef.current = false }, 600) },
-      })
+      tweenTo(idx)
     }
 
     function onWheel(e) {
@@ -118,7 +126,14 @@ export default function Home() {
       fadeLoop(0, 0)
     }
 
-    const isMobile = window.matchMedia('(max-width: 767px)').matches
+    // Single scroll channel for nav links and in-page CTAs. Nothing outside this
+    // effect may touch scrollTop directly, or it races the tween and busy lock.
+    function onScrollToStep(e) {
+      const step = Number(e.detail?.step)
+      if (Number.isInteger(step)) tweenTo(step)
+    }
+
+    const mq = window.matchMedia('(max-width: 767px)')
 
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('scroll', onScroll, { passive: true })
@@ -127,34 +142,60 @@ export default function Home() {
     function onMobileTouchStart(e) { mTouchY = e.touches[0].clientY }
     function onMobileTouchEnd(e) {
       const dy = mTouchY - e.changedTouches[0].clientY
-      if (Math.abs(dy) < 40) return
+      if (Math.abs(dy) < 40 || busyRef.current) return
       const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 8
       const atTop = el.scrollTop < 8
       if (dy > 0 && atBottom) fadeLoop(0, 0)
       if (dy < 0 && atTop) fadeLoop(el.scrollHeight - el.clientHeight, TOTAL - 1)
     }
 
-    if (!isMobile) {
-      el.addEventListener('touchstart', onTouchStart, { passive: true })
-      el.addEventListener('touchend', onTouchEnd, { passive: true })
-    } else {
-      el.addEventListener('touchstart', onMobileTouchStart, { passive: true })
-      el.addEventListener('touchend', onMobileTouchEnd, { passive: true })
+    // Desktop snaps step-by-step; mobile scrolls natively and only handles the
+    // wrap-around at either end. Swap handlers live so crossing the breakpoint
+    // (resize, rotation) does not leave the wrong interaction model attached.
+    function bindTouch(isMobile) {
+      if (isMobile) {
+        el.addEventListener('touchstart', onMobileTouchStart, { passive: true })
+        el.addEventListener('touchend', onMobileTouchEnd, { passive: true })
+      } else {
+        el.addEventListener('touchstart', onTouchStart, { passive: true })
+        el.addEventListener('touchend', onTouchEnd, { passive: true })
+      }
     }
+
+    function unbindTouch(isMobile) {
+      if (isMobile) {
+        el.removeEventListener('touchstart', onMobileTouchStart)
+        el.removeEventListener('touchend', onMobileTouchEnd)
+      } else {
+        el.removeEventListener('touchstart', onTouchStart)
+        el.removeEventListener('touchend', onTouchEnd)
+      }
+    }
+
+    let boundMobile = mq.matches
+    bindTouch(boundMobile)
+
+    function onBreakpointChange() {
+      if (mq.matches === boundMobile) return
+      unbindTouch(boundMobile)
+      boundMobile = mq.matches
+      bindTouch(boundMobile)
+    }
+
+    mq.addEventListener('change', onBreakpointChange)
     window.addEventListener('footer-loop-back', onFooterLoop)
+    window.addEventListener(SCROLL_TO_STEP_EVENT, onScrollToStep)
 
     return () => {
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('scroll', onScroll)
-      if (!isMobile) {
-        el.removeEventListener('touchstart', onTouchStart)
-        el.removeEventListener('touchend', onTouchEnd)
-      } else {
-        el.removeEventListener('touchstart', onMobileTouchStart)
-        el.removeEventListener('touchend', onMobileTouchEnd)
-      }
+      unbindTouch(boundMobile)
+      mq.removeEventListener('change', onBreakpointChange)
       window.removeEventListener('footer-loop-back', onFooterLoop)
+      window.removeEventListener(SCROLL_TO_STEP_EVENT, onScrollToStep)
+      clearTimeout(releaseRef.current)
       tweenRef.current?.kill()
+      gsap.killTweensOf(loopOverlayRef.current)
     }
   }, [])
 
@@ -166,20 +207,10 @@ export default function Home() {
       )}
 
       {/* Full-screen fade overlay for seamless footer → top loop */}
-      <div
-        ref={loopOverlayRef}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          background: '#000',
-          zIndex: 9999,
-          opacity: 0,
-          pointerEvents: 'none',
-        }}
-      />
+      <div ref={loopOverlayRef} className={styles.loopOverlay} />
 
       <Navbar />
-      <main ref={mainRef} style={{ height: '100vh', overflowY: 'scroll', overscrollBehavior: 'none' }}>
+      <main ref={mainRef} className={styles.scroller}>
         <div>
           <VideoIntro />
           <HeroSection />

@@ -1,11 +1,11 @@
 {
-  "name": "cinematic-portfolio",
-  "version": "0.1.0",
+  "name": "himanshu-portfolio",
+  "version": "1.0.0",
   "private": true,
   "author": {
-    "name": "Vaibhav Khushalani",
-    "email": "vaibhavkhush124@gmail.com",
-    "url": "https://github.com/VaibhavKhushalani"
+    "name": "Himanshu Singh",
+    "email": "choudharyhimanshusingh966@gmail.com",
+    "url": "https://github.com/HimanshuSingh-966"
   },
   "scripts": {
     "dev": "next dev",

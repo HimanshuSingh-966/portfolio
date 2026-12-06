@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { gsap } from '@/lib/gsap'
 import profile from '@/data/profile.json'
+import { pad2 } from '@/lib/format'
 import styles from '@/styles/sections/WorkExperienceSection.module.css'
 
 const EXPS = profile.experience
@@ -18,14 +19,26 @@ export default function WorkExperienceSection() {
   const collapsedHeights  = useRef([])
   const hoverTlsRef       = useRef([])
 
-  // Capture each bullet list's natural collapsed height after first paint
+  // Capture each bullet list's natural collapsed height.
+  // Must wait for document.fonts — a single rAF measures against the fallback
+  // font, so the collapsed height was wrong on every first hover-out.
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      bulletListRefs.current.forEach((ul, i) => {
-        if (ul) collapsedHeights.current[i] = ul.clientHeight
+    let raf = 0
+    let cancelled = false
+
+    function measure() {
+      if (cancelled) return
+      raf = requestAnimationFrame(() => {
+        bulletListRefs.current.forEach((ul, i) => {
+          if (ul) collapsedHeights.current[i] = ul.clientHeight
+        })
       })
-    })
-    return () => cancelAnimationFrame(id)
+    }
+
+    if (document.fonts) document.fonts.ready.then(measure)
+    else measure()
+
+    return () => { cancelled = true; cancelAnimationFrame(raf) }
   }, [])
 
   function handleCardEnter(i) {
@@ -78,7 +91,9 @@ export default function WorkExperienceSection() {
       tlRef.current = tl
       tl.to(lineRef.current, { scaleX: 1, duration: 1.6, ease: 'power2.inOut' }, 0)
       EXPS.forEach((_, i) => {
-        const t = i === 0 ? 0.08 : 0.08 + (i / (n - 1)) * 1.44
+        // n === 1 would make (i / (n - 1)) divide by zero → NaN start time,
+        // which GSAP silently drops, leaving the single card invisible.
+        const t = n > 1 ? 0.08 + (i / (n - 1)) * 1.44 : 0.08
         tl.to(dotRefs.current[i],  { scale: 1, opacity: 1, duration: 0.4, ease: 'back.out(2)' }, t)
         tl.to(cardRefs.current[i], { opacity: 1, y: 0,    duration: 0.6, ease: 'power3.out'  }, t + 0.14)
       })
@@ -93,7 +108,16 @@ export default function WorkExperienceSection() {
     }
 
     scroller.addEventListener('scroll', onScroll, { passive: true })
-    return () => scroller.removeEventListener('scroll', onScroll)
+    // Sync once immediately — a restored scroll position inside this section
+    // fires no scroll event, so resetAnim()'s opacity: 0 would be permanent.
+    onScroll()
+
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      tlRef.current?.kill()
+      hoverTlsRef.current.forEach(tl => tl?.kill())
+      gsap.killTweensOf([lineRef.current, ...dotRefs.current, ...cardRefs.current].filter(Boolean))
+    }
   }, [])
 
   return (
@@ -112,7 +136,7 @@ export default function WorkExperienceSection() {
 
       <div className={styles.header}>
         <span className={styles.label}>Work Experience</span>
-        <span className={styles.labelRight}>0{EXPS.length} Companies</span>
+        <span className={styles.labelRight}>{pad2(EXPS.length)} Companies</span>
       </div>
 
       <div className={styles.timeline}>
@@ -135,7 +159,7 @@ export default function WorkExperienceSection() {
                   ref={el => { dotRefs.current[i] = el }}
                   className={styles.dot}
                 >
-                  <span className={styles.dotNum}>0{i + 1}</span>
+                  <span className={styles.dotNum}>{pad2(i + 1)}</span>
                 </div>
 
                 <div

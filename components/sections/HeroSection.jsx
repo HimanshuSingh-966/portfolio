@@ -3,18 +3,21 @@
 import { useEffect, useRef, Fragment } from 'react'
 import Image from 'next/image'
 import dynamic from 'next/dynamic'
-import { FaGithub, FaLinkedinIn, FaInstagram } from 'react-icons/fa'
 import { FiArrowUpRight } from 'react-icons/fi'
 import { gsap } from '@/lib/gsap'
 
 import profile from '@/data/profile.json'
 import content from '@/data/content.json'
+import { SECTION_START, scrollToStep } from '@/lib/sections'
+import { socialIcon } from '@/lib/socialIcons'
+import { useIsMobile } from '@/lib/useIsMobile'
 import styles from '@/styles/sections/HeroSection.module.css'
 
 const HeroBackground = dynamic(() => import('@/components/three/HeroBackground'), { ssr: false })
 
-const SOCIAL_ICON_MAP = { GitHub: FaGithub, LinkedIn: FaLinkedinIn, Instagram: FaInstagram }
-const SIDEBAR_LABELS  = ['Instagram', 'GitHub', 'LinkedIn']
+// The sidebar shows at most three, in profile.json order — no hardcoded label
+// list, so dropping a social from the JSON drops it here too (per AGENTS.md).
+const SIDEBAR_SOCIALS = profile.socials.slice(0, 3)
 
 function splitTagline(text, highlight) {
   if (!highlight) return [text]
@@ -42,11 +45,11 @@ export default function HeroSection() {
   const availCardRef   = useRef(null)
   const socialRef      = useRef(null)
 
+  // null until measured, so the WebGL chunk is never fetched on mobile
+  const isMobile = useIsMobile()
+
   function handleViewProjects() {
-    const scroller = document.querySelector('main')
-    if (scroller) {
-      gsap.to(scroller, { scrollTop: 3 * window.innerHeight, duration: 1.0, ease: 'power3.inOut' })
-    }
+    scrollToStep(SECTION_START.projects)
   }
 
   useEffect(() => {
@@ -79,22 +82,24 @@ export default function HeroSection() {
       .to(availCardRef.current,   { opacity: 1, x: 0, duration: 0.5,  ease: 'power2.out' }, '-=0.3')
       .to(socialRef.current,      { opacity: 1, x: 0, duration: 0.5,  ease: 'power2.out' }, '-=0.4')
 
+    // Replays whenever the hero comes back into view, matching AboutSection and
+    // WorkExperienceSection. Previously the observer disconnected after the
+    // first intersection, so looping back to the top showed a static hero.
     const observer = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { tl.play(); observer.disconnect() } },
+      ([e]) => {
+        if (e.isIntersecting) tl.play()
+        else if (tl.progress() > 0) tl.pause(0)
+      },
       { threshold: 0.3 },
     )
     observer.observe(section)
     return () => { observer.disconnect(); tl.kill() }
   }, [])
 
-  const sidebarSocials = SIDEBAR_LABELS
-    .map(label => profile.socials.find(s => s.label === label))
-    .filter(Boolean)
-
   return (
     <section ref={sectionRef} className={styles.section}>
 
-      <HeroBackground />
+      {isMobile === false && <HeroBackground />}
 
       {/* Photo */}
       <div ref={photoRef} className={styles.photo}>
@@ -108,9 +113,8 @@ export default function HeroSection() {
 
       {/* Social Sidebar */}
       <div ref={socialRef} className={styles.socialSidebar}>
-        {sidebarSocials.map(social => {
-          const Icon = SOCIAL_ICON_MAP[social.label]
-          if (!Icon) return null
+        {SIDEBAR_SOCIALS.map(social => {
+          const Icon = socialIcon(social.label)
           return (
             <a
               key={social.label}

@@ -3,19 +3,25 @@ import Link from "next/link";
 import { FaArrowLeft, FaArrowRight, FaExternalLinkAlt } from "react-icons/fa";
 
 import profile from "@/data/profile.json";
+import { SITE_URL } from "@/lib/siteConfig";
+import { pad2 } from "@/lib/format";
+import { projectHref, isInternalHref } from "@/lib/projectMeta";
 import styles from "@/styles/projects/projects.module.css";
 
-function getProjectUrl(link) {
-  try {
-    const url = new URL(link);
-    return url.pathname.startsWith("/projects/") ? url.pathname : link;
-  } catch {
-    return link;
-  }
-}
+// The route is listed in sitemap.js, so it needs its own title instead of
+// inheriting the homepage's.
+export const metadata = {
+  title: "Projects",
+  description: `Selected work by ${profile.name.full} — ${profile.projects
+    .map((project) => project.title)
+    .join(", ")}.`,
+  alternates: {
+    canonical: `${SITE_URL}/projects`,
+  },
+};
 
 function MediaLink({ href, children }) {
-  const isInternal = href.startsWith("/");
+  const isInternal = isInternalHref(href);
 
   if (isInternal) {
     return (
@@ -38,7 +44,7 @@ function MediaLink({ href, children }) {
 }
 
 function ProjectAction({ href }) {
-  const isInternal = href.startsWith("/");
+  const isInternal = isInternalHref(href);
   const label = "Open Project";
 
   if (isInternal) {
@@ -60,6 +66,29 @@ function ProjectAction({ href }) {
       <span>{label}</span>
       <FaExternalLinkAlt aria-hidden />
     </a>
+  );
+}
+
+// `image` is optional in profile.json — a project can land before its
+// screenshot does. Mirrors the homepage carousel's fallback tile.
+function CardMedia({ project, eager }) {
+  if (!project.image) {
+    return (
+      <span className={styles.cardFallback} aria-hidden>
+        <span className={styles.cardFallbackText}>{project.title}</span>
+      </span>
+    );
+  }
+
+  return (
+    <Image
+      src={project.image}
+      alt={project.title}
+      fill
+      sizes="(max-width: 760px) 100vw, (max-width: 1180px) 50vw, 33vw"
+      className={styles.cardImage}
+      priority={eager}
+    />
   );
 }
 
@@ -91,7 +120,7 @@ export default function ProjectsPage() {
 
         <div className={styles.metrics} aria-label="Project metrics">
           <div className={styles.metric}>
-            <strong>{String(projects.length).padStart(2, "0")}</strong>
+            <strong>{pad2(projects.length)}</strong>
             <span>Featured Projects</span>
           </div>
           <div className={styles.metric}>
@@ -107,22 +136,15 @@ export default function ProjectsPage() {
 
       <section className={styles.grid} aria-label="All projects">
         {projects.map((project, index) => {
-          const href = getProjectUrl(project.link);
+          const href = projectHref(project.link);
 
           return (
             <article key={project.id} className={styles.card}>
               <MediaLink href={href}>
                 <span className={styles.cardNumber}>
-                  {String(index + 1).padStart(2, "0")}
+                  {pad2(index + 1)}
                 </span>
-                <Image
-                  src={project.image}
-                  alt={project.title}
-                  fill
-                  sizes="(max-width: 760px) 100vw, (max-width: 1180px) 50vw, 33vw"
-                  className={styles.cardImage}
-                  priority={index === 0}
-                />
+                <CardMedia project={project} eager={index === 0} />
                 <span className={styles.mediaShade} aria-hidden />
               </MediaLink>
 

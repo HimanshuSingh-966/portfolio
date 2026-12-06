@@ -3,16 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { gsap } from '@/lib/gsap'
-import { FaGithub, FaLinkedinIn, FaMedium, FaInstagram, FaYoutube } from 'react-icons/fa'
 import profile from '@/data/profile.json'
+import { socialIcon } from '@/lib/socialIcons'
 import styles from '@/styles/sections/AboutSection.module.css'
 
 const BIO      = profile.bio
 const WHO_ITEMS = profile.skills
-
-const ICON_MAP = { GitHub: FaGithub, LinkedIn: FaLinkedinIn, Medium: FaMedium, Instagram: FaInstagram, YouTube: FaYoutube }
-
-const SOCIALS = profile.socials.map(s => ({ Icon: ICON_MAP[s.label], href: s.href, label: s.label }))
+const SOCIALS   = profile.socials
 
 export default function AboutSection() {
   const sectionRef  = useRef(null)
@@ -73,9 +70,15 @@ export default function AboutSection() {
     }
 
     scroller.addEventListener('scroll', onScroll, { passive: true })
+    // Sync once immediately: resetAnim() just set opacity to 0, and if the
+    // browser restored a scroll position inside this section no scroll event
+    // will fire, leaving it permanently invisible.
+    onScroll()
+
     return () => {
       clearInterval(intervalRef.current)
       scroller.removeEventListener('scroll', onScroll)
+      gsap.killTweensOf([photoRef.current, contentRef.current])
     }
   }, [])
 
@@ -88,7 +91,7 @@ export default function AboutSection() {
           <div className={styles.photoFrame} data-about-photo>
             <Image
               src="/assets/about.webp"
-              alt="Vaibhav Khushalani"
+              alt={profile.name.full}
               fill
               quality={100}
               sizes="(min-width: 768px) 30vw, 100vw"
@@ -100,18 +103,21 @@ export default function AboutSection() {
 
         {/* Social icons */}
         <div ref={socialsRef} className={styles.socials}>
-          {SOCIALS.map(({ Icon, href, label }) => (
-            <a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={label}
-              className={styles.socialLink}
-            >
-              <Icon />
-            </a>
-          ))}
+          {SOCIALS.map(({ href, label }) => {
+            const Icon = socialIcon(label)
+            return (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label}
+                className={styles.socialLink}
+              >
+                <Icon />
+              </a>
+            )
+          })}
         </div>
       </div>
 
@@ -131,21 +137,16 @@ export default function AboutSection() {
           </div>
         </div>
 
-        {/* Bio text - typewriter: all chars always in DOM, only color changes */}
+        {/* Bio text - typewriter: all chars always in DOM, only the split moves.
+            Three spans rather than one per character — the old version
+            reconciled ~400 nodes on every 16 ms tick. */}
         <div className={styles.bioWrap}>
           <p className={styles.bio}>
-            {BIO.split('').map((char, i) => (
-              <span
-                key={i}
-                className={
-                  i < typed
-                    ? (i === typed - 1 && !done ? styles.lastTyped : styles.typed)
-                    : styles.untyped
-                }
-              >
-                {char}
-              </span>
-            ))}
+            <span className={styles.typed}>{BIO.slice(0, Math.max(0, typed - 1))}</span>
+            {typed > 0 && (
+              <span className={done ? styles.typed : styles.lastTyped}>{BIO[typed - 1]}</span>
+            )}
+            <span className={styles.untyped}>{BIO.slice(typed)}</span>
           </p>
         </div>
 

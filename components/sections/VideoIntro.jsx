@@ -5,17 +5,22 @@ import dynamic from 'next/dynamic'
 import { gsap } from '@/lib/gsap'
 import profile from '@/data/profile.json'
 import content from '@/data/content.json'
+import { SECTION_START, scrollToStep } from '@/lib/sections'
+import { useIsMobile } from '@/lib/useIsMobile'
 import styles from '@/styles/sections/VideoIntro.module.css'
 
 const CinematicLayer = dynamic(() => import('@/components/three/CinematicLayer'), { ssr: false })
 
+// Scroll is owned by app/page.js — dispatch to it rather than touching the
+// scroller directly. A native smooth scroll here cannot be cancelled by the
+// page's tween and would fight the snap logic.
 function scrollNext() {
-  const main = document.querySelector('main')
-  if (main) main.scrollTo({ top: window.innerHeight, behavior: 'smooth' })
+  scrollToStep(SECTION_START.hero)
 }
 
 export default function VideoIntro() {
   const videoRef    = useRef(null)
+  const bgVideoRef  = useRef(null)
   const greetRef    = useRef(null)
   const nameRef     = useRef(null)
   const roleRef     = useRef(null)
@@ -26,11 +31,9 @@ export default function VideoIntro() {
   const [muted,    setMuted]    = useState(true)
   const [playing,  setPlaying]  = useState(true)
   const [showHint, setShowHint] = useState(true)
-  const [isMobile, setIsMobile] = useState(false)
 
-  useEffect(() => {
-    setIsMobile(window.matchMedia('(max-width: 767px)').matches)
-  }, [])
+  // null until measured, so the CinematicLayer chunk is never fetched on mobile
+  const isMobile = useIsMobile()
 
   // Entrance animation
   useEffect(() => {
@@ -68,9 +71,10 @@ export default function VideoIntro() {
   // Play video after shatter animation finishes
   useEffect(() => {
     function onAnimationDone() {
-      const v = videoRef.current
-      if (!v) return
-      v.play().catch(() => {})
+      videoRef.current?.play().catch(() => {})
+      // Ambient copy starts here too — it is invisible behind the loader, so
+      // eager autoplay only cost a second decode of the same file.
+      bgVideoRef.current?.play().catch(() => {})
     }
     window.addEventListener('loader-animation-done', onAnimationDone)
     return () => window.removeEventListener('loader-animation-done', onAnimationDone)
@@ -94,8 +98,8 @@ export default function VideoIntro() {
   function togglePlay() {
     const v = videoRef.current
     if (!v) return
-    if (playing) { v.pause(); setPlaying(false) }
-    else         { v.play();  setPlaying(true)  }
+    if (playing) { v.pause(); bgVideoRef.current?.pause(); setPlaying(false) }
+    else         { v.play();  bgVideoRef.current?.play().catch(() => {}); setPlaying(true)  }
   }
 
   function toggleMute() {
@@ -117,19 +121,31 @@ export default function VideoIntro() {
   return (
     <section className={styles.section}>
 
-      {/* 1 - Blurred ambient background */}
+      {/* 1 - Blurred ambient background. Same src as the main video, so it is a
+             cache hit; `preload="none"` keeps it off the critical path and it
+             only starts once the loader is gone. */}
       <video
+        ref={bgVideoRef}
         src="/assets/about-me.mp4"
-        autoPlay muted playsInline
+        muted playsInline loop
+        preload="none"
+        tabIndex={-1}
         aria-hidden="true"
         className={styles.bgVideo}
       />
 
-      {/* 2 - Main video: static `muted` attr so React never touches the DOM property on re-renders */}
+      {/* 2 - Main video: static `muted` attr so React never touches the DOM
+             property on re-renders. `preload="metadata"` keeps the 12 MB file
+             off the critical path — playback is kicked off by
+             `loader-animation-done`, by which point streaming has time to start.
+             A missing poster file degrades silently to the first decoded frame,
+             unlike next/image, so this is safe before the still is supplied. */}
       <video
         ref={videoRef}
         data-testid="intro-video"
         src="/assets/about-me.mp4"
+        poster="/assets/intro-poster.jpg"
+        preload="metadata"
         muted playsInline
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -141,7 +157,7 @@ export default function VideoIntro() {
       <div className={styles.overlay} />
 
       {/* 4 - Three.js cinematic bokeh layer (desktop only) */}
-      {!isMobile && <CinematicLayer />}
+      {isMobile === false && <CinematicLayer />}
 
       {/* 5 - Landing text */}
       <div className={styles.heroContent}>
@@ -164,10 +180,16 @@ export default function VideoIntro() {
 
       {/* 7 - Sound hint badge (auto-fades after 6 s) */}
       {showHint && (
-        <div ref={hintRef} className={styles.soundHint} onClick={toggleMute} style={{ pointerEvents: 'all', cursor: 'pointer' }}>
+        <button
+          ref={hintRef}
+          type="button"
+          className={styles.soundHint}
+          onClick={toggleMute}
+          aria-label={muted ? 'Unmute video' : 'Mute video'}
+        >
           <span className={styles.soundPulse} />
           <span>Tap for sound</span>
-        </div>
+        </button>
       )}
 
       {/* 8 - Controls (bottom-right) */}

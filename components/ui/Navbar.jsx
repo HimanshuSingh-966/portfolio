@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import Link from 'next/link'
 import {
   NavigationMenu,
   NavigationMenuList,
@@ -9,17 +10,21 @@ import {
 } from '@/components/ui/navigation-menu'
 import { gsap } from '@/lib/gsap'
 import profile from '@/data/profile.json'
+import { SECTION_START, CONTACT_STEP, DARK_FROM_STEP, scrollToStep } from '@/lib/sections'
 import styles from '@/styles/ui/Navbar.module.css'
 import { FaBars, FaTimes } from 'react-icons/fa'
 
-// idx matches snap position in page.js (0=video,1=hero,2=about,3-4=projects,5=work-exp,6=publications,7=footer)
+// Steps are derived from lib/sections.js, so adding a project (which widens the
+// projects section) shifts every later target automatically. An item with `href`
+// instead of `step` is a real route and navigates away from the scroller.
 const NAV_ITEMS = [
-  { label: 'Home',         idx: 0 },
-  { label: 'About',        idx: 2 },
-  { label: 'Projects',     idx: 3 },
-  { label: 'Experience',   idx: 5 },
-  { label: 'Publications', idx: 6 },
-  { label: 'Contact',      idx: 7 },
+  { label: 'Home',           step: SECTION_START.intro },
+  { label: 'About',          step: SECTION_START.about },
+  { label: 'Projects',       step: SECTION_START.projects },
+  { label: 'Experience',     step: SECTION_START.experience },
+  { label: 'Publications',   step: SECTION_START.publications },
+  { label: 'Certifications', href: '/certifications' },
+  { label: 'Contact',        step: CONTACT_STEP },
 ]
 
 function getIST() {
@@ -32,8 +37,20 @@ function getIST() {
   }).toUpperCase()
 }
 
+// The wall clock is external state, so it is read through useSyncExternalStore
+// rather than a setState-in-effect: the server snapshot is '' (nothing to
+// render before hydration) and the client resubscribes on mount. getIST()
+// returns the same string for a whole second, which keeps the snapshot stable
+// between React's render- and commit-time reads.
+function subscribeToClock(onStoreChange) {
+  const id = setInterval(onStoreChange, 1000)
+  return () => clearInterval(id)
+}
+
+const EMPTY_CLOCK = () => ''
+
 export default function Navbar() {
-  const [time,    setTime]    = useState('')   // '' on SSR - avoids hydration mismatch
+  const time = useSyncExternalStore(subscribeToClock, getIST, EMPTY_CLOCK)
   const [onIntro, setOnIntro] = useState(true)
   const [onDark,  setOnDark]  = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -42,17 +59,9 @@ export default function Navbar() {
   const hidden      = useRef(false)
   const stopTimer   = useRef(null)
 
-  // Live clock - set immediately on mount, then every second
-  useEffect(() => {
-    setTime(getIST())
-    const id = setInterval(() => setTime(getIST()), 1000)
-    return () => clearInterval(id)
-  }, [])
-
   // Auto-hide on scroll-down, reveal on scroll-up or scroll-stop
   useEffect(() => {
     const scroller = document.querySelector('main') ?? window
-    const vh = window.innerHeight
 
     function showNavbar() {
       if (!hidden.current) return
@@ -64,9 +73,10 @@ export default function Navbar() {
       const currentY = scroller.scrollTop ?? window.scrollY
       const delta    = currentY - lastY.current
 
-      const sectionIdx = Math.round(currentY / vh)
-      setOnIntro(currentY < vh * 0.8)
-      setOnDark(sectionIdx >= 3)
+      // Read the viewport height per event so the section math survives resize.
+      const sectionIdx = Math.round(currentY / window.innerHeight)
+      setOnIntro(currentY < window.innerHeight * 0.8)
+      setOnDark(sectionIdx >= DARK_FROM_STEP)
 
       if (delta > 8 && !hidden.current) {
         gsap.to(headerRef.current, { y: '-100%', duration: 0.35, ease: 'power2.inOut' })
@@ -86,6 +96,7 @@ export default function Navbar() {
     return () => {
       scroller.removeEventListener('scroll', onScroll)
       clearTimeout(stopTimer.current)
+      gsap.killTweensOf(headerRef.current)
     }
   }, [])
 
@@ -95,23 +106,23 @@ export default function Navbar() {
         <span className={styles.time}>INDIA TIME - {time}</span>
 
         <NavigationMenu className={styles.navMenu}>
-          <NavigationMenuList className="flex gap-6">
-            {NAV_ITEMS.map(({ label, idx }) => (
+          <NavigationMenuList className={styles.navList}>
+            {NAV_ITEMS.map(({ label, step, href }) => (
               <NavigationMenuItem key={label}>
-                <NavigationMenuLink
-                  className={styles.navLink}
-                  onClick={() => {
-                    const scroller = document.querySelector('main')
-                    if (scroller) gsap.to(scroller, {
-                      scrollTop: idx * window.innerHeight,
-                      duration: 1.0,
-                      ease: 'power3.inOut',
-                    })
-                  }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  {label}
-                </NavigationMenuLink>
+                {href ? (
+                  // Route items use next/link directly rather than
+                  // NavigationMenuLink so navigation stays client-side.
+                  <Link href={href} className={styles.navLink}>
+                    {label}
+                  </Link>
+                ) : (
+                  <NavigationMenuLink
+                    className={styles.navLink}
+                    onClick={() => scrollToStep(step)}
+                  >
+                    {label}
+                  </NavigationMenuLink>
+                )}
               </NavigationMenuItem>
             ))}
           </NavigationMenuList>
@@ -135,23 +146,29 @@ export default function Navbar() {
 
       {menuOpen && (
         <div className={styles.mobileMenu}>
-          {NAV_ITEMS.map(({ label, idx }) => (
-            <button
-              key={label}
-              className={styles.mobileNavLink}
-              onClick={() => {
-                const scroller = document.querySelector('main')
-                if (scroller) gsap.to(scroller, {
-                  scrollTop: idx * window.innerHeight,
-                  duration: 1.0,
-                  ease: 'power3.inOut',
-                })
-                setMenuOpen(false)
-              }}
-            >
-              {label}
-            </button>
-          ))}
+          {NAV_ITEMS.map(({ label, step, href }) =>
+            href ? (
+              <Link
+                key={label}
+                href={href}
+                className={styles.mobileNavLink}
+                onClick={() => setMenuOpen(false)}
+              >
+                {label}
+              </Link>
+            ) : (
+              <button
+                key={label}
+                className={styles.mobileNavLink}
+                onClick={() => {
+                  scrollToStep(step)
+                  setMenuOpen(false)
+                }}
+              >
+                {label}
+              </button>
+            )
+          )}
           <a
             href={`mailto:${profile.email}`}
             className={styles.mobileMailLink}

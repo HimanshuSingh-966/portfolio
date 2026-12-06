@@ -1,9 +1,18 @@
-import { SITE_URL } from '@/lib/siteConfig'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
+import { SITE_URL } from '@/lib/siteConfig'
+import profile from '@/data/profile.json'
 
-export const runtime = 'edge'
+// No `runtime = 'edge'` — the Node runtime is needed to read the photo off
+// disk. The previous version fetched `${SITE_URL}/assets/about.webp`, i.e. its
+// own deployment over the network at build time (which fails before the first
+// deploy exists), and Satori cannot decode WebP anyway.
+const PHOTO = `data:image/png;base64,${
+  readFileSync(join(process.cwd(), 'public/assets/hero.png')).toString('base64')
+}`
 
-export const alt = 'Vaibhav Khushalani | Full Stack Developer'
+export const alt = `${profile.name.full} | ${profile.roles.short}`
 
 export const size = {
   width: 1200,
@@ -13,7 +22,9 @@ export const size = {
 export const contentType = 'image/png'
 
 const ACCENT = '#f7931e'
-const photoUrl = `${SITE_URL}/assets/about.webp`
+const DOMAIN = SITE_URL.replace(/^https?:\/\//, '')
+const TAGS   = profile.skills.slice(0, 4)
+const STATS  = profile.stats.slice(0, 3)
 
 export default function Image() {
   return new ImageResponse(
@@ -80,7 +91,7 @@ export default function Image() {
                 textTransform: 'uppercase',
               }}
             >
-              SOFTWARE DEVELOPER
+              {profile.roles.short}
             </span>
           </div>
 
@@ -100,7 +111,7 @@ export default function Image() {
                 letterSpacing: -4,
               }}
             >
-              VAIBHAV
+              {profile.name.first.toUpperCase()}
             </span>
 
             <span
@@ -111,7 +122,7 @@ export default function Image() {
                 letterSpacing: -4,
               }}
             >
-              KHUSHALANI
+              {profile.name.last.toUpperCase()}
             </span>
           </div>
 
@@ -125,8 +136,7 @@ export default function Image() {
               marginBottom: 34,
             }}
           >
-            Building cinematic digital experiences with modern web
-            technologies & AI.
+            {profile.tagline}
           </div>
 
           {/* TAGS */}
@@ -138,12 +148,7 @@ export default function Image() {
               flexWrap: 'wrap',
             }}
           >
-            {[
-              'AI Architect',
-              'Full Stack',
-              'Next.js',
-              'MERN Stack',
-            ].map((tag) => (
+            {TAGS.map((tag) => (
               <div
                 key={tag}
                 style={{
@@ -168,11 +173,7 @@ export default function Image() {
               gap: 32,
             }}
           >
-            {[
-              ['4+', 'Years'],
-              ['20+', 'Projects'],
-              ['AI + FS', 'Specialist'],
-            ].map(([value, label]) => (
+            {STATS.map(({ value, label }) => (
               <div
                 key={label}
                 style={{
@@ -219,10 +220,10 @@ export default function Image() {
         >
           {/* IMAGE */}
           <img
-            src={photoUrl}
+            src={PHOTO}
             width={420}
             height={630}
-            alt="Vaibhav Khushalani"
+            alt={profile.name.full}
             style={{
               objectFit: 'cover',
             }}
@@ -250,7 +251,7 @@ export default function Image() {
             letterSpacing: 2,
           }}
         >
-          vaibhav-create.vercel.app
+          {DOMAIN}
         </div>
       </div>
     ),

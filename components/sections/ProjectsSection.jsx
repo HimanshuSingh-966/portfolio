@@ -1,13 +1,66 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { gsap, ScrollTrigger } from '@/lib/gsap'
 import profile from '@/data/profile.json'
+import { pad2 } from '@/lib/format'
+import { projectHref, isInternalHref } from '@/lib/projectMeta'
 import styles from '@/styles/sections/ProjectsSection.module.css'
 
 const PROJECTS = profile.projects
+
+const ARROW = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
+    <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+)
+
+// Projects hosted here route client-side; only genuinely external links open in
+// a new tab. Mirrors the `/projects` index, which normalised these already.
+function LiveLink({ link, children }) {
+  const href = projectHref(link)
+
+  if (isInternalHref(href)) {
+    return (
+      <Link href={href} className={styles.liveBtn}>
+        {children}
+      </Link>
+    )
+  }
+
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={styles.liveBtn}>
+      {children}
+    </a>
+  )
+}
+
+// `image` is optional in profile.json: a project can be added before its
+// screenshot exists. Rendering <Image> with a missing src would 404 through the
+// optimiser and leave a blank slide, so fall back to a typographic tile.
+function SlideMedia({ project, eager }) {
+  if (!project.image) {
+    return (
+      <div className={styles.slideFallback} aria-hidden>
+        <span className={styles.slideFallbackText}>{project.title}</span>
+      </div>
+    )
+  }
+
+  return (
+    <Image
+      src={project.image}
+      alt={project.title}
+      fill
+      quality={100}
+      sizes="100vw"
+      className={styles.slideImg}
+      priority={eager}
+    />
+  )
+}
 
 export default function ProjectsSection() {
   const sectionRef  = useRef(null)
@@ -16,7 +69,6 @@ export default function ProjectsSection() {
   const bgRefs      = useRef([])
   const counterRef  = useRef(null)
   const progressRef = useRef(null)
-  const [slideIdx, setSlideIdx] = useState(0)
 
   useEffect(() => {
     const section = sectionRef.current
@@ -89,11 +141,12 @@ export default function ProjectsSection() {
       scroller,
       start:    'top top',
       end:      () => `+=${(n - 1) * window.innerHeight}`,
+      // `end` reads window.innerHeight, so it has to be recomputed on resize.
+      invalidateOnRefresh: true,
       onUpdate: (self) => {
         tl.progress(self.progress)
 
         const activeIdx = Math.round(self.progress * (n - 1))
-        setSlideIdx(prev => prev !== activeIdx ? activeIdx : prev)
 
         if (progressRef.current) {
           gsap.set(progressRef.current, {
@@ -101,11 +154,13 @@ export default function ProjectsSection() {
           })
         }
 
-        if (counterRef.current) counterRef.current.textContent = `0${activeIdx + 1}`
+        // Written straight to the DOM rather than through state: this fires on
+        // every scroll frame and a React re-render per frame is wasted work.
+        if (counterRef.current) counterRef.current.textContent = pad2(activeIdx + 1)
       },
     })
 
-    return () => st.kill()
+    return () => { st.kill(); tl.kill() }
   }, [])
 
   return (
@@ -124,7 +179,7 @@ export default function ProjectsSection() {
           <div className={styles.counter}>
             <span ref={counterRef} className={styles.cCur}>01</span>
             <span className={styles.cSep}> / </span>
-            <span className={styles.cTot}>0{PROJECTS.length}</span>
+            <span className={styles.cTot}>{pad2(PROJECTS.length)}</span>
           </div>
         </div>
 
@@ -141,21 +196,13 @@ export default function ProjectsSection() {
                 ref={el => { bgRefs.current[i] = el }}
                 className={styles.slideBg}
               >
-                <Image
-                  src={proj.image}
-                  alt={proj.title}
-                  fill
-                  quality={100}
-                  sizes="100vw"
-                  className={styles.slideImg}
-                  priority={i === 0}
-                />
+                <SlideMedia project={proj} eager={i === 0} />
                 <div className={styles.slideOverlayLeft}   aria-hidden />
                 <div className={styles.slideOverlayBottom} aria-hidden />
                 <div className={styles.slideVignette}      aria-hidden />
               </div>
 
-              <span className={styles.slideNum} aria-hidden>0{i + 1}</span>
+              <span className={styles.slideNum} aria-hidden>{pad2(i + 1)}</span>
 
               <div
                 ref={el => { contentRefs.current[i] = el }}
@@ -167,17 +214,10 @@ export default function ProjectsSection() {
                   </div>
                   <h2 className={styles.title}>{proj.title}</h2>
                   <p  className={styles.subtitle}>{proj.subtitle}</p>
-                  <a
-                    href={proj.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.liveBtn}
-                  >
+                  <LiveLink link={proj.link}>
                     <span>Live Demo</span>
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
-                      <path d="M2 10L10 2M10 2H4M10 2V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  </a>
+                    {ARROW}
+                  </LiveLink>
                 </div>
 
                 <div className={styles.slideRight}>

@@ -1,34 +1,35 @@
 
 'use client'
 
-import { useEffect, useRef, Fragment } from 'react'
+import { useEffect, useRef, useSyncExternalStore, Fragment } from 'react'
 import Image from 'next/image'
-import * as THREE from 'three'
+import Link from 'next/link'
 import { gsap } from '@/lib/gsap'
-import {
-  FaGithub, FaLinkedinIn, FaMedium, FaInstagram, FaYoutube, FaEnvelope,
-} from 'react-icons/fa'
-import { FiArrowUpRight, FiChevronDown } from 'react-icons/fi'
+import { FaEnvelope } from 'react-icons/fa'
+import { FiArrowUpRight, FiChevronDown, FiDownload } from 'react-icons/fi'
 import profile from '@/data/profile.json'
 import content from '@/data/content.json'
+import { socialIcon } from '@/lib/socialIcons'
+import { useIsMobile } from '@/lib/useIsMobile'
+import { pad2 } from '@/lib/format'
 import styles from '@/styles/sections/PublicationsFooterSection.module.css'
 
 const PUBS = profile.publications
 
-const SOCIAL_ICONS = {
-  GitHub:    <FaGithub    size={13} />,
-  LinkedIn:  <FaLinkedinIn  size={13} />,
-  Medium:    <FaMedium    size={13} />,
-  Instagram: <FaInstagram size={13} />,
-  YouTube:   <FaYoutube   size={13} />,
-}
+// A short list gets room to breathe instead of being stretched across the
+// space-evenly track that four cramped rows needed.
+const SPARSE_PUBS = PUBS.length <= 2
 
-const MOBILE_SOCIAL_ICONS = {
-  GitHub:    <FaGithub    size={20} />,
-  LinkedIn:  <FaLinkedinIn  size={20} />,
-  Instagram: <FaInstagram size={20} />,
-}
-const HERO_SOCIAL_LABELS = ['GitHub', 'LinkedIn', 'Instagram']
+// Featured row: the first three socials in profile.json order. No hardcoded
+// labels, so removing a social from the JSON removes it here (per AGENTS.md).
+const FEATURED_SOCIALS = profile.socials.slice(0, 3)
+
+const RESUMES = profile.resumes ?? []
+
+const INITIALS = [profile.name.first, profile.name.last]
+  .map(part => part?.[0] ?? '')
+  .join('')
+  .toUpperCase()
 
 const VID_VERT = `
   varying vec2 vUv;
@@ -75,13 +76,20 @@ function getGreeting() {
   return 'Good evening'
 }
 
-function easeInOut(t) {
-  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t
+// The greeting is external (wall-clock) state. Polling once a minute is enough
+// resolution for a three-way hourly split, and getGreeting() returns the same
+// string for hours at a time, so the snapshot stays stable between React's
+// render- and commit-time reads.
+function subscribeToGreeting(onStoreChange) {
+  const id = setInterval(onStoreChange, 60_000)
+  return () => clearInterval(id)
 }
 
-function handleViewProjects() {
-  const scroller = document.querySelector('main')
-  if (scroller) gsap.to(scroller, { scrollTop: 3 * window.innerHeight, duration: 1.0, ease: 'power3.inOut' })
+// '' during SSR and hydration, so the server and client agree on the markup.
+const EMPTY_GREETING = () => ''
+
+function easeInOut(t) {
+  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t
 }
 
 export default function PublicationsFooterSection() {
@@ -111,25 +119,42 @@ export default function PublicationsFooterSection() {
   const bigNameRef      = useRef(null)
   const bottomBarRef    = useRef(null)
 
+  // Shared between the GL effect (writer) and the scroll effect (driver).
+  // null whenever the GL layer is not mounted, i.e. on mobile.
+  const vidUniRef = useRef(null)
+
+  // Live breakpoint: crossing 768px now tears down or builds the GL layer
+  // instead of leaving whichever mode was true at mount.
+  const isMobile = useIsMobile()
+
+  // Time-of-day greeting is client-only — computing it during render made the
+  // server and client HTML disagree for anyone loading near an hour boundary.
+  // Read as external state so there is no setState cascade on mount; the
+  // subscription re-checks each minute so the greeting is still correct for a
+  // tab left open across a boundary.
+  const greeting = useSyncExternalStore(subscribeToGreeting, getGreeting, EMPTY_GREETING)
+
+  // ── Three.js footer video layer (desktop only) ──────────────
+  // `three` is imported dynamically so it stays out of the initial client
+  // bundle; nothing here is needed until three viewports down the page.
   useEffect(() => {
-    const wrapper       = wrapperRef.current
-    const sticky        = stickyRef.current
-    const canvas        = canvasRef.current
-    const videoEl       = videoSrcRef.current
-    const scroller      = document.querySelector('main')
-    if (!wrapper || !sticky || !scroller) return
+    if (isMobile !== false) return
 
-    const isMobile = window.innerWidth < 768
+    const sticky  = stickyRef.current
+    const canvas  = canvasRef.current
+    const videoEl = videoSrcRef.current
+    if (!sticky || !canvas || !videoEl) return
 
-    let renderer, vidUni, rafId, videoPlaying = false
-    let onMouseMove = () => {}, onResize = () => {}
+    let cancelled = false
+    let teardown = () => {}
 
-    if (!isMobile && canvas && videoEl) {
-      // ── Three.js video setup ────────────────────────────────
+    import('three').then((THREE) => {
+      if (cancelled) return
+
       const W = sticky.offsetWidth
       const H = sticky.offsetHeight
 
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false })
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false })
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
       renderer.setSize(W, H)
       renderer.setClearColor(0x000000, 0)
@@ -138,45 +163,51 @@ export default function PublicationsFooterSection() {
       const camera = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0.1, 100)
       camera.position.z = 10
 
-      videoEl.src       = '/assets/footer-video.mp4'
-      videoEl.muted     = true
+      videoEl.src         = '/assets/footer-video.mp4'
+      videoEl.muted       = true
       videoEl.playsInline = true
-      videoEl.loop      = true
-      videoEl.preload   = 'auto'
+      videoEl.loop        = true
+      videoEl.preload     = 'auto'
 
       const vidTex = new THREE.VideoTexture(videoEl)
       vidTex.minFilter = THREE.LinearFilter
       vidTex.magFilter = THREE.LinearFilter
 
-      vidUni = {
-        uVideo:       { value: vidTex },
-        uOpacity:     { value: 0 },
-        uVideoAspect: { value: 16 / 9 },
+      const vidUni = {
+        uVideo:        { value: vidTex },
+        uOpacity:      { value: 0 },
+        uVideoAspect:  { value: 16 / 9 },
         uCanvasAspect: { value: W / H },
       }
-      videoEl.addEventListener('loadedmetadata', () => {
+
+      function onMeta() {
         if (videoEl.videoWidth && videoEl.videoHeight)
           vidUni.uVideoAspect.value = videoEl.videoWidth / videoEl.videoHeight
-      }, { once: true })
+      }
+      videoEl.addEventListener('loadedmetadata', onMeta, { once: true })
+
       const vidMat = new THREE.ShaderMaterial({
         uniforms: vidUni,
         vertexShader: VID_VERT,
         fragmentShader: VID_FRAG,
         transparent: true,
       })
-      const vidMesh = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.08, H * 1.08), vidMat)
+      const vidGeo  = new THREE.PlaneGeometry(W * 1.08, H * 1.08)
+      const vidMesh = new THREE.Mesh(vidGeo, vidMat)
       vidMesh.position.z = 1
       scene.add(vidMesh)
 
+      vidUniRef.current = vidUni
+
       const mx = { tx: 0, ty: 0, x: 0, y: 0 }
-      onMouseMove = function(e) {
+      function onMouseMove(e) {
         const r = sticky.getBoundingClientRect()
         mx.tx = (e.clientX - r.left) / r.width  - 0.5
         mx.ty = (e.clientY - r.top)  / r.height - 0.5
       }
       sticky.addEventListener('mousemove', onMouseMove)
 
-      onResize = function() {
+      function onResize() {
         const w = sticky.offsetWidth
         const h = sticky.offsetHeight
         renderer.setSize(w, h)
@@ -187,6 +218,7 @@ export default function PublicationsFooterSection() {
       }
       window.addEventListener('resize', onResize)
 
+      let rafId = 0
       function tick() {
         rafId = requestAnimationFrame(tick)
         mx.x += (mx.tx - mx.x) * 0.04
@@ -197,7 +229,41 @@ export default function PublicationsFooterSection() {
         renderer.render(scene, camera)
       }
       tick()
-    }
+
+      teardown = () => {
+        cancelAnimationFrame(rafId)
+        sticky.removeEventListener('mousemove', onMouseMove)
+        window.removeEventListener('resize', onResize)
+        videoEl.removeEventListener('loadedmetadata', onMeta)
+        vidUniRef.current = null
+
+        // renderer.dispose() alone left the texture, material, geometry and
+        // the decoded video frames on the GPU.
+        scene.remove(vidMesh)
+        vidGeo.dispose()
+        vidMat.dispose()
+        vidTex.dispose()
+        renderer.dispose()
+
+        videoEl.pause()
+        videoEl.removeAttribute('src')
+        videoEl.load()   // releases the decoder and buffered frames
+      }
+    })
+
+    return () => { cancelled = true; teardown() }
+  }, [isMobile])
+
+  // ── Scroll-driven choreography ──────────────────────────────
+  useEffect(() => {
+    if (isMobile === null) return
+
+    const wrapper  = wrapperRef.current
+    const videoEl  = videoSrcRef.current
+    const scroller = document.querySelector('main')
+    if (!wrapper || !scroller) return
+
+    let videoPlaying = false
 
     // ── Publication entry animation ───────────────────────────
     let pubAnimDone = false
@@ -287,15 +353,20 @@ export default function PublicationsFooterSection() {
         const xfade    = 0.5 - 0.5 * Math.cos(Math.PI * xfadeRaw)
 
         gsap.set(imageWrapRef.current, { width: w, x: centerX, opacity: 1 - xfade })
-        vidUni.uOpacity.value = xfade
 
-        if (xfade > 0.04 && !videoPlaying) {
-          videoPlaying = true
-          videoEl.play().catch(() => {})
-        } else if (xfade <= 0.04 && videoPlaying) {
-          videoPlaying = false
-          videoEl.pause()
-          videoEl.currentTime = 0
+        // The GL layer loads asynchronously, so scrolls that land here before
+        // `three` has resolved must not dereference the uniforms.
+        if (vidUniRef.current) vidUniRef.current.uOpacity.value = xfade
+
+        if (videoEl) {
+          if (xfade > 0.04 && !videoPlaying) {
+            videoPlaying = true
+            videoEl.play().catch(() => {})
+          } else if (xfade <= 0.04 && videoPlaying) {
+            videoPlaying = false
+            videoEl.pause()
+            videoEl.currentTime = 0
+          }
         }
       }
 
@@ -313,13 +384,12 @@ export default function PublicationsFooterSection() {
     onScroll()
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId)
       scroller.removeEventListener('scroll', onScroll)
-      sticky.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('resize', onResize)
-      if (renderer) renderer.dispose()
+      gsap.killTweensOf(
+        [labelRef.current, headingRef.current, dividerRef.current, ...itemRefs.current].filter(Boolean),
+      )
     }
-  }, [])
+  }, [isMobile])
 
   const year = new Date().getFullYear()
 
@@ -327,8 +397,10 @@ export default function PublicationsFooterSection() {
     <div ref={wrapperRef} className={styles.wrapper}>
       <div ref={stickyRef} className={styles.sticky}>
 
-        {/* ── Video canvas (footer background - desktop) ── */}
-        <canvas ref={canvasRef} className={styles.glCanvas} />
+        {/* ── Video canvas (footer background - desktop) ──
+               Keyed on the breakpoint so crossing 768px gets a fresh canvas
+               rather than re-using one whose WebGL context was disposed. */}
+        <canvas key={`gl-${isMobile}`} ref={canvasRef} className={styles.glCanvas} />
         <video ref={videoSrcRef} className={styles.hiddenVideo} />
 
         {/* ── Mobile background image (footer phase - mobile only) ── */}
@@ -372,7 +444,7 @@ export default function PublicationsFooterSection() {
 
           <div ref={dividerRef} className={styles.divider} />
 
-          <div className={styles.list}>
+          <div className={`${styles.list} ${SPARSE_PUBS ? styles.listSparse : ''}`}>
             {PUBS.map((pub, i) => (
               <a
                 key={pub.id}
@@ -382,11 +454,17 @@ export default function PublicationsFooterSection() {
                 ref={el => { itemRefs.current[i] = el }}
                 className={styles.item}
               >
-                <div className={styles.num}>0{i + 1}.</div>
+                <div className={styles.num}>{pad2(i + 1)}.</div>
                 <div className={styles.itemBody}>
                   <div className={styles.itemTop}>
                     <h3 className={styles.title}>{pub.title}</h3>
                     <span className={styles.platform}>{pub.platform}</span>
+                    {pub.status && (
+                      <span className={styles.statusBadge}>
+                        <span className={styles.statusDot} aria-hidden />
+                        {pub.status}
+                      </span>
+                    )}
                   </div>
                   <p className={styles.desc}>{pub.desc}</p>
                 </div>
@@ -461,16 +539,25 @@ export default function PublicationsFooterSection() {
               <a href={`mailto:${profile.email}`} className={styles.mobileTalkBtn}>
                 Let&apos;s talk <FiArrowUpRight />
               </a>
+              {RESUMES.map(cv => (
+                <a
+                  key={cv.label}
+                  href={cv.file}
+                  download
+                  className={styles.mobileResumeBtn}
+                >
+                  Download Resume · {cv.label}
+                </a>
+              ))}
             </div>
             <div className={styles.mobileSocialRow}>
-              {HERO_SOCIAL_LABELS.map((label, i) => {
-                const s = profile.socials.find(s => s.label === label)
-                if (!s) return null
+              {FEATURED_SOCIALS.map(({ label, href }, i) => {
+                const Icon = socialIcon(label)
                 return (
                   <Fragment key={label}>
                     {i > 0 && <div className={styles.mobileSocialDivider} aria-hidden />}
-                    <a href={s.href} target="_blank" rel="noopener noreferrer" className={styles.mobileSocialLink} aria-label={label}>
-                      <span className={styles.mobileSocialIconEl}>{MOBILE_SOCIAL_ICONS[label]}</span>
+                    <a href={href} target="_blank" rel="noopener noreferrer" className={styles.mobileSocialLink} aria-label={label}>
+                      <span className={styles.mobileSocialIconEl}><Icon size={20} /></span>
                       <span className={styles.mobileSocialLabelEl}>{label.toUpperCase()}</span>
                     </a>
                   </Fragment>
@@ -489,7 +576,7 @@ export default function PublicationsFooterSection() {
               <div className={styles.identityBlock}>
                 <p className={styles.greetLine}>
                   <span className={styles.greetDot} />
-                  {getGreeting()}
+                  {greeting}
                 </p>
                 <p className={styles.roleLabel}>{profile.roles.short}</p>
                 <h2 className={styles.nameHeading}>
@@ -502,22 +589,23 @@ export default function PublicationsFooterSection() {
               <div className={styles.footerInfo}>
                 <p className={styles.footerDescription}>{profile.description}</p>
                 <div className={styles.footerLinks}>
-                  {profile.socials.slice(0, 4).map((s, i) => (
-                    <span key={s.label} className={styles.footerLinkWrap}>
-                      {i > 0 && <span className={styles.footerPipe}>|</span>}
-                      <a
-                        href={s.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.footerLink}
-                      >
-                        {SOCIAL_ICONS[s.label] && (
-                          <span className={styles.socialIcon}>{SOCIAL_ICONS[s.label]}</span>
-                        )}
-                        {s.label}
-                      </a>
-                    </span>
-                  ))}
+                  {profile.socials.map((s, i) => {
+                    const Icon = socialIcon(s.label)
+                    return (
+                      <span key={s.label} className={styles.footerLinkWrap}>
+                        {i > 0 && <span className={styles.footerPipe}>|</span>}
+                        <a
+                          href={s.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.footerLink}
+                        >
+                          <span className={styles.socialIcon}><Icon size={13} /></span>
+                          {s.label}
+                        </a>
+                      </span>
+                    )
+                  })}
                 </div>
                 <a href={`mailto:${profile.email}`} className={styles.footerMail}>
                   <FaEnvelope size={12} />
@@ -540,6 +628,24 @@ export default function PublicationsFooterSection() {
                 <a href={`mailto:${profile.email}`} className={styles.talkBtn}>
                   Let&apos;s talk →
                 </a>
+                {RESUMES.length > 0 && (
+                  <div className={styles.resumeRow}>
+                    <span className={styles.resumeLabel}>Download Resume</span>
+                    <div className={styles.resumeBtns}>
+                      {RESUMES.map(cv => (
+                        <a
+                          key={cv.label}
+                          href={cv.file}
+                          download
+                          className={styles.resumeBtn}
+                        >
+                          <FiDownload size={12} />
+                          {cv.label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -552,13 +658,31 @@ export default function PublicationsFooterSection() {
           <div ref={bottomBarRef} className={styles.bottomBar}>
             <div className={styles.bottomLeft}>
               <div className={styles.monogram}>
-                <span className={styles.monoLetters}>VK</span>
+                <span className={styles.monoLetters}>{INITIALS}</span>
                 <span className={styles.monoDot} />
               </div>
               <span className={styles.leftDivider} />
               <div className={styles.copyBlock}>
-                <p className={styles.copy}>© {year} {profile.name.full.toUpperCase()}</p>
+                {/* The year is read from the visitor's clock, which can differ
+                    from the build machine's around New Year. */}
+                <p className={styles.copy} suppressHydrationWarning>
+                  © {year} {profile.name.full.toUpperCase()}
+                </p>
                 <p className={styles.copyAll}>ALL RIGHTS RESERVED</p>
+                {/* /privacy-policy and /terms-of-service ship in the sitemap
+                    but nothing linked to them, so they were unreachable from
+                    the site itself. */}
+                <div className={styles.legalRow}>
+                  <Link href="/privacy-policy" className={styles.legalLink}>
+                    Privacy Policy
+                  </Link>
+                  <span className={styles.legalPipe} aria-hidden>
+                    |
+                  </span>
+                  <Link href="/terms-of-service" className={styles.legalLink}>
+                    Terms of Service
+                  </Link>
+                </div>
               </div>
             </div>
             <div className={styles.bottomRight}>

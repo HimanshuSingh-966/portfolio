@@ -1,22 +1,23 @@
 {
   "site": {
-    "tagline": "Portfolio 2026"
+    "tagline": "Portfolio 2026",
+    "manifestDescription": "Data Scientist & Analyst Portfolio"
   },
   "hero": {
-    "taglineHighlight": "experiences",
-    "freelanceNote": "Available for freelance & full-time opportunities.",
+    "taglineHighlight": "production",
+    "freelanceNote": "Available for internships, freelance, and full-time opportunities.",
     "availableLabel": "Available for work",
-    "pills": ["AI Architect", "Full Stack Engineer", "Cinematic Creator", "MERN Stack"],
-    "specialistStat": { "value": "AI + Full Stack", "label": "Specialist" }
+    "pills": ["Data Scientist", "Data Analyst"],
+    "specialistStat": { "value": "AI + Analytics", "label": "Experienced" }
   },
   "interstitial": {
     "availabilityLabel": "Availability",
     "basedInLabel": "Based in",
-    "statLabels": ["Years\nexperience", "Projects\ndelivered", "Companies\nworked at"]
+    "statLabels": ["Internships\nCompleted", "Projects\nBuilt", "Academic\nCGPA"]
   },
   "footer": {
     "eyebrow": "Available for collaborations",
-    "ctaLines": ["Crafting modern", "digital products", "that feel"],
-    "ctaAccent": "alive."
+    "ctaLines": ["Building production", "AI and analytics", "systems that"],
+    "ctaAccent": "scale."
   }
 }

@@ -105,6 +105,34 @@
   object-position: center 20%;
 }
 
+/* Stand-in for a project whose screenshot has not been added yet. Reads as a
+   deliberate typographic plate rather than a broken image. */
+.slideFallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 78% 26%, rgba(247, 147, 30, 0.22), transparent 32rem),
+    linear-gradient(118deg, #0a0a0a 0%, #141414 52%, #060606 100%);
+}
+
+.slideFallbackText {
+  padding-right: clamp(1.5rem, 6vw, 6rem);
+  max-width: 60%;
+  color: rgba(255, 255, 255, 0.05);
+  font-size: clamp(2.5rem, 7vw, 7rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  text-align: right;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+
 .slideOverlayLeft {
   position: absolute;
   inset: 0;

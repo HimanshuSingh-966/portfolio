@@ -1,0 +1,519 @@
+/* Shares the shell of styles/projects/projects.module.css — same backdrop,
+   sticky header, hero/metrics split and 1px-gap grid — so the two secondary
+   routes read as one family. The card interior differs: no media well. */
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  background:
+    linear-gradient(180deg, #120905 0%, #070707 42%, #050505 100%);
+  color: var(--text-on-dark);
+  isolation: isolate;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 16% 6%, rgba(247, 147, 30, 0.28), transparent 24rem),
+    radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.1), transparent 20rem),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, 4.5rem 4.5rem, 4.5rem 4.5rem;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  background: rgba(5, 5, 5, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+.backLink,
+.headerLink,
+.resumeBtn,
+.verifyBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.45rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.22s ease;
+}
+
+.backLink {
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.backLink span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerNav {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.headerLink {
+  flex: 0 0 auto;
+  padding: 0 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.backLink:hover,
+.headerLink:hover {
+  color: #ffffff;
+  border-color: rgba(247, 147, 30, 0.55);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem);
+  align-items: center;
+  gap: clamp(1.75rem, 6vw, 5rem);
+  width: min(104rem, 100%);
+  min-height: clamp(24rem, 48svh, 34rem);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5vh, 4rem) clamp(1rem, 4vw, 3rem) clamp(1.6rem, 3vw, 2.5rem);
+}
+
+/* Sizing context for the h1 below. The heading's real budget is this column,
+   not the viewport: the 28rem metrics panel takes its share first, so the
+   column is narrowest around 1060-1200px while a vw-based font-size keeps
+   growing. `minmax(0, 1fr)` means the track ignores its content, so making
+   this a query container cannot create a circular dependency. */
+.heroCopy {
+  container-type: inline-size;
+  max-width: 48rem;
+}
+
+.kicker {
+  margin: 0 0 0.9rem;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* "CERTIFICATIONS" is one 14-character word, unlike the projects page's
+   "PROJECTS" — measured at 8.39em wide in Geist 850. Each breakpoint below
+   only re-declares --h1-size; the 11cqi ceiling that guarantees the word fits
+   its column (the fit limit is 11.9cqi) is applied once, here. The plain
+   font-size stays first as a fallback for engines without container units. */
+.hero h1 {
+  --h1-size: clamp(2.7rem, 5vw, 5.25rem);
+
+  margin: 0;
+  max-width: 14ch;
+  color: #ffffff;
+  font-size: var(--h1-size);
+  font-size: min(var(--h1-size), 11cqi);
+  font-weight: 850;
+  line-height: 0.92;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  /* Last-resort safety net for a longer future heading; the ceiling above
+     means it no longer fires for this one. */
+  overflow-wrap: anywhere;
+}
+
+.lede {
+  max-width: 36rem;
+  margin: 1.15rem 0 0;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: clamp(0.96rem, 1.1vw, 1.06rem);
+  line-height: 1.75;
+}
+
+/* Resume downloads live in the hero: this is the page a recruiter lands on
+   when they want the paperwork. */
+.resumeRow {
+  margin-top: clamp(1.5rem, 3vw, 2.15rem);
+}
+
+.resumeLabel {
+  display: block;
+  margin-bottom: 0.7rem;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.resumeBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.resumeBtn {
+  padding: 0 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.resumeBtn:hover {
+  border-color: rgba(247, 147, 30, 0.55);
+  background: rgba(247, 147, 30, 0.1);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.metrics {
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.metric {
+  display: grid;
+  gap: 0.35rem;
+  min-height: 6.5rem;
+  align-content: center;
+  padding: 1.2rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.metric:last-child {
+  border-bottom: 0;
+}
+
+.metric strong {
+  color: var(--accent);
+  font-family: var(--font-baloo), sans-serif;
+  font-size: clamp(2rem, 3.4vw, 3.35rem);
+  line-height: 0.88;
+}
+
+.metric span {
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1px;
+  width: min(116rem, calc(100% - clamp(2rem, 8vw, 6rem)));
+  margin: 0 auto clamp(3rem, 8vw, 7rem);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 22rem;
+  padding: clamp(1.25rem, 2vw, 1.75rem);
+  background: #0a0a0a;
+  transition: background 0.25s ease;
+}
+
+.card:hover {
+  background: #0d0d0d;
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* Text/glyph treatment rather than issuer logo files — the repo ships no
+   brand assets, and react-icons already covers Microsoft, Google and NPTEL. */
+.issuerMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgba(247, 147, 30, 0.28);
+  border-radius: 8px;
+  background: rgba(247, 147, 30, 0.08);
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+
+.cardNumber {
+  color: rgba(255, 255, 255, 0.28);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.issuer {
+  margin: 1.15rem 0 0;
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.cardTitle {
+  margin: 0.6rem 0 0;
+  color: #ffffff;
+  font-size: clamp(1.2rem, 1.7vw, 1.6rem);
+  font-weight: 900;
+  line-height: 1.16;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1.2rem 0 0;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.7rem;
+}
+
+.metaRow dt {
+  color: rgba(255, 255, 255, 0.34);
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.metaRow dd {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.85rem;
+}
+
+/* Scoped like `.metaRow dd` plus the class, so it wins on specificity rather
+   than on source order. */
+.metaRow dd.credentialId {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.verifyBtn {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0 1rem;
+  border: 1px solid rgba(247, 147, 30, 0.45);
+  background: rgba(247, 147, 30, 0.1);
+  color: var(--accent);
+}
+
+.verifyBtn:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #070707;
+  transform: translateY(-1px);
+}
+
+/* Stand-in for the Verify button on certifications with no public credential
+   URL, so every card still bottoms out on the same baseline. */
+.heldNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  margin-top: auto;
+  min-height: 2.45rem;
+  color: rgba(255, 255, 255, 0.36);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1060px) {
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    padding-top: 2.5rem;
+    gap: 1.75rem;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .metric {
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 0;
+  }
+
+  .metric:last-child {
+    border-right: 0;
+  }
+
+  .grid {
+    width: min(100%, calc(100% - 2rem));
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1060px) {
+  .hero h1 {
+    --h1-size: clamp(3rem, 8vw, 5.2rem);
+
+    max-width: 16ch;
+  }
+}
+
+@media (max-width: 720px) {
+  .header {
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+  }
+
+  .backLink,
+  .headerLink {
+    font-size: 0.64rem;
+  }
+
+  .headerNav {
+    gap: 0.4rem;
+  }
+
+  .headerLink {
+    padding: 0 0.7rem;
+  }
+
+  .hero {
+    padding-top: 2rem;
+    padding-right: 1rem;
+    padding-left: 1rem;
+    padding-bottom: 1.4rem;
+  }
+
+  .hero h1 {
+    --h1-size: clamp(2.35rem, 11vw, 3.75rem);
+
+    /* Single-word heading: the column is already the constraint, and a ch cap
+       here sat within 1.3% of forcing a mid-word break. */
+    max-width: none;
+  }
+
+  .resumeBtn {
+    flex: 1 1 10rem;
+  }
+
+  .metrics,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metrics {
+    width: 100%;
+  }
+
+  .metric {
+    min-height: 6.2rem;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .grid {
+    gap: 0.9rem;
+    width: calc(100% - 2rem);
+    margin-bottom: 2.5rem;
+    background: transparent;
+  }
+
+  .card {
+    min-height: auto;
+    padding: 1.15rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .issuer {
+    margin-top: 1rem;
+  }
+
+  .cardTitle {
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+  }
+
+  .verifyBtn,
+  .heldNote {
+    margin-top: 1.4rem;
+  }
+
+  .verifyBtn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .headerLink {
+    min-height: 2.2rem;
+    padding: 0 0.6rem;
+  }
+
+  .backLink span {
+    max-width: 8rem;
+  }
+
+  .hero h1 {
+    --h1-size: clamp(2.15rem, 13vw, 3.2rem);
+  }
+
+  .lede {
+    font-size: 0.94rem;
+  }
+
+  .resumeBtn {
+    flex: 1 1 100%;
+  }
+
+  .metric {
+    min-height: 5.5rem;
+    padding: 1rem;
+  }
+
+  .grid {
+    width: calc(100% - 1.5rem);
+  }
+
+  .card {
+    padding: 1rem;
+  }
+}
