@@ -1,0 +1,6 @@
+[submodule "data-analyst-portfolio"]
+	path = data-analyst-portfolio
+	url = https://github.com/HimanshuSingh-966/data-analyst-portfolio.git
+[submodule "data-science-portfolio"]
+	path = data-science-portfolio
+	url = https://github.com/HimanshuSingh-966/data-science-portfolio.git
